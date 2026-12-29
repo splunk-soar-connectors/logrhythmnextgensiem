@@ -86,14 +86,20 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, VALID_INT_MSG.format(param=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, VALID_INT_MSG.format(param=key)
+                    ), None
 
                 parameter = int(parameter)
             except:
-                return action_result.set_status(phantom.APP_ERROR, VALID_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, VALID_INT_MSG.format(param=key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, NON_NEG_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, NON_NEG_INT_MSG.format(param=key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -102,7 +108,10 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, f"Status code: {response.status_code}. Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Status code: {response.status_code}. Empty response and no information in the header",
+            ),
             None,
         )
 
@@ -134,7 +143,8 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         except Exception as e:
             return RetVal(
                 action_result.set_status(
-                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {self._get_error_message_from_exception(e)}"
+                    phantom.APP_ERROR,
+                    f"Unable to parse JSON response. Error: {self._get_error_message_from_exception(e)}",
                 ),
                 None,
             )
@@ -191,17 +201,26 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = f"{self._base_url}{endpoint}"
 
         try:
-            r = request_func(url, verify=config.get("verify_server_cert", True), headers=self._headers, proxies=self._proxies, **kwargs)
+            r = request_func(
+                url,
+                verify=config.get("verify_server_cert", True),
+                headers=self._headers,
+                proxies=self._proxies,
+                **kwargs,
+            )
         except Exception as e:
             return RetVal(
                 action_result.set_status(
-                    phantom.APP_ERROR, f"Error Connecting to server. Details: {unquote(self._get_error_message_from_exception(e))}"
+                    phantom.APP_ERROR,
+                    f"Error Connecting to server. Details: {unquote(self._get_error_message_from_exception(e))}",
                 ),
                 resp_json,
             )
@@ -236,26 +255,36 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         #   4/19/2021 13:00:00
         #   4/19/2021
         #   4/19/2021 3:30
-        ret_val, poll_now_ingestion_span = self._validate_integer(action_result, config["poll_now_ingestion_span"], "poll_now_ingestion_span")
-        if phantom.is_fail(ret_val):
-            return action_result.get_status()
-        ret_val, first_scheduled_ingestion_span = self._validate_integer(
-            action_result, config["first_scheduled_ingestion_span"], "first_scheduled_ingestion_span"
+        ret_val, poll_now_ingestion_span = self._validate_integer(
+            action_result, config["poll_now_ingestion_span"], "poll_now_ingestion_span"
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
-        ret_val, max_alarms = self._validate_integer(action_result, config["max_alarms"], "max_alarms")
+        ret_val, first_scheduled_ingestion_span = self._validate_integer(
+            action_result,
+            config["first_scheduled_ingestion_span"],
+            "first_scheduled_ingestion_span",
+        )
+        if phantom.is_fail(ret_val):
+            return action_result.get_status()
+        ret_val, max_alarms = self._validate_integer(
+            action_result, config["max_alarms"], "max_alarms"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         if self.is_poll_now():
-            params["dateInserted"] = (datetime.utcnow() - timedelta(days=poll_now_ingestion_span)).strftime(LOGRHYTHM_DATETIME_FORMAT)
+            params["dateInserted"] = (
+                datetime.utcnow() - timedelta(days=poll_now_ingestion_span)
+            ).strftime(LOGRHYTHM_DATETIME_FORMAT)
             # Forcing max alarms returned = max containers specified in dialog
             params["count"] = param[phantom.APP_JSON_CONTAINER_COUNT]
         elif self._state.get("first_run", True):
             self._state["first_run"] = False
             params["count"] = max_alarms
-            params["dateInserted"] = (datetime.utcnow() - timedelta(days=first_scheduled_ingestion_span)).strftime(LOGRHYTHM_DATETIME_FORMAT)
+            params["dateInserted"] = (
+                datetime.utcnow() - timedelta(days=first_scheduled_ingestion_span)
+            ).strftime(LOGRHYTHM_DATETIME_FORMAT)
             self._state["last_time"] = datetime.utcnow().strftime(LOGRHYTHM_DATETIME_FORMAT)
         else:
             params["count"] = max_alarms
@@ -279,11 +308,15 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
                 alarm_id = alarm["alarmId"]
 
                 container = {}
-                container["name"] = "{} on {} at {}".format(alarm["alarmRuleName"], alarm["entityName"], alarm["dateInserted"])
+                container["name"] = "{} on {} at {}".format(
+                    alarm["alarmRuleName"], alarm["entityName"], alarm["dateInserted"]
+                )
                 container["description"] = "LogRhythm Alarm ingested by Phantom"
                 container["source_data_identifier"] = alarm_id
 
-                ret_val, alarm_resp = self._make_rest_call(LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id), action_result)
+                ret_val, alarm_resp = self._make_rest_call(
+                    LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id), action_result
+                )
 
                 if phantom.is_fail(ret_val):
                     return ret_val
@@ -324,12 +357,14 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
                     return action_result.set_status(phantom.APP_ERROR, message)
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Error occurred while polling the data. {self._get_error_message_from_exception(e)}"
+                phantom.APP_ERROR,
+                f"Error occurred while polling the data. {self._get_error_message_from_exception(e)}",
             )
 
         if not self.is_poll_now() and len(alarms) == int(params["count"]):
             self._state["last_time"] = (
-                datetime.strptime(alarms[-1]["dateInserted"], LOGRHYTHM_DATETIME_FORMAT) + timedelta(seconds=1)
+                datetime.strptime(alarms[-1]["dateInserted"], LOGRHYTHM_DATETIME_FORMAT)
+                + timedelta(seconds=1)
             ).strftime(LOGRHYTHM_DATETIME_FORMAT)
 
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -365,10 +400,14 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
             endpoint += "/comment"
         else:
             not_found = ["status", "comment", "rbp"]
-            return action_result.set_status(phantom.APP_ERROR, LOGRHYTHM_PARAMS_NOTFOUND.format(params=not_found))
+            return action_result.set_status(
+                phantom.APP_ERROR, LOGRHYTHM_PARAMS_NOTFOUND.format(params=not_found)
+            )
 
         # make rest call
-        ret_val, response = self._make_rest_call(endpoint, action_result, params=None, method=method, data=json.dumps(payload))
+        ret_val, response = self._make_rest_call(
+            endpoint, action_result, params=None, method=method, data=json.dumps(payload)
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -386,7 +425,9 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
             return action_result.get_status()
 
         # make rest call
-        ret_val, response = self._make_rest_call(LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id), action_result, params=None)
+        ret_val, response = self._make_rest_call(
+            LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id), action_result, params=None
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -412,7 +453,9 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
             return action_result.get_status()
 
         # make rest call
-        ret_val, response = self._make_rest_call(LOGRHYTHM_ALARMSUMMARY_ENDPOINT.format(alarmid=alarm_id), action_result, params=None)
+        ret_val, response = self._make_rest_call(
+            LOGRHYTHM_ALARMSUMMARY_ENDPOINT.format(alarmid=alarm_id), action_result, params=None
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -423,7 +466,9 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
 
         # Add a dictionary that is made up of the most important values from data into the summary
         summary = action_result.update_summary({})
-        summary["tot_events_summary"] = len(response.get("alarmSummaryDetails", {}).get("alarmEventSummary", []))
+        summary["tot_events_summary"] = len(
+            response.get("alarmSummaryDetails", {}).get("alarmEventSummary", [])
+        )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -465,7 +510,11 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         # get the asset config
         config = self.get_config()
 
-        self._headers = {"Authorization": "Bearer {}".format(config["api_key"]), "Content-Type": "application/json", "cache-control": "no-cache"}
+        self._headers = {
+            "Authorization": "Bearer {}".format(config["api_key"]),
+            "Content-Type": "application/json",
+            "cache-control": "no-cache",
+        }
 
         self._proxies = {}
         env_vars = config.get("_reserved_environment_variables", {})
