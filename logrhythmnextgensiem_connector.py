@@ -27,7 +27,7 @@ from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from logrhythmnextgensiem_consts import *
+import logrhythmnextgensiem_consts as consts
 
 
 class RetVal(tuple):
@@ -55,7 +55,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         """
 
         error_code = None
-        error_msg = LOGRHYTHM_ERR_MSG_UNAVAILABLE
+        error_msg = consts.LOGRHYTHM_ERR_MSG_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -87,18 +87,18 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, VALID_INT_MSG.format(param=key)
+                        phantom.APP_ERROR, consts.VALID_INT_MSG.format(param=key)
                     ), None
 
                 parameter = int(parameter)
             except:
                 return action_result.set_status(
-                    phantom.APP_ERROR, VALID_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.VALID_INT_MSG.format(param=key)
                 ), None
 
             if parameter < 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, NON_NEG_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.NON_NEG_INT_MSG.format(param=key)
                 ), None
 
         return phantom.APP_SUCCESS, parameter
@@ -232,7 +232,9 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         self.save_progress("Connecting to endpoint")
 
         # make rest call
-        ret_val, response = self._make_rest_call(LOGRHYTHM_ALARMS_API, action_result, params=None)
+        ret_val, response = self._make_rest_call(
+            consts.LOGRHYTHM_ALARMS_API, action_result, params=None
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed")
@@ -276,7 +278,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         if self.is_poll_now():
             params["dateInserted"] = (
                 datetime.utcnow() - timedelta(days=poll_now_ingestion_span)
-            ).strftime(LOGRHYTHM_DATETIME_FORMAT)
+            ).strftime(consts.LOGRHYTHM_DATETIME_FORMAT)
             # Forcing max alarms returned = max containers specified in dialog
             params["count"] = param[phantom.APP_JSON_CONTAINER_COUNT]
         elif self._state.get("first_run", True):
@@ -284,22 +286,24 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
             params["count"] = max_alarms
             params["dateInserted"] = (
                 datetime.utcnow() - timedelta(days=first_scheduled_ingestion_span)
-            ).strftime(LOGRHYTHM_DATETIME_FORMAT)
-            self._state["last_time"] = datetime.utcnow().strftime(LOGRHYTHM_DATETIME_FORMAT)
+            ).strftime(consts.LOGRHYTHM_DATETIME_FORMAT)
+            self._state["last_time"] = datetime.utcnow().strftime(consts.LOGRHYTHM_DATETIME_FORMAT)
         else:
             params["count"] = max_alarms
             params["dateInserted"] = self._state["last_time"]
-            self._state["last_time"] = datetime.utcnow().strftime(LOGRHYTHM_DATETIME_FORMAT)
+            self._state["last_time"] = datetime.utcnow().strftime(consts.LOGRHYTHM_DATETIME_FORMAT)
 
         # make rest call
-        ret_val, response = self._make_rest_call(LOGRHYTHM_ALARMS_API, action_result, params=params)
+        ret_val, response = self._make_rest_call(
+            consts.LOGRHYTHM_ALARMS_API, action_result, params=params
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
 
         tot_alarms = response.get("alarmsCount", 0)
         if tot_alarms < 1:
-            return action_result.set_status(phantom.APP_SUCCESS, LOGRHYTHM_NOALARMS)
+            return action_result.set_status(phantom.APP_SUCCESS, consts.LOGRHYTHM_NOALARMS)
 
         alarms = response.get("alarmsSearchDetails", [])
 
@@ -315,7 +319,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
                 container["source_data_identifier"] = alarm_id
 
                 ret_val, alarm_resp = self._make_rest_call(
-                    LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id), action_result
+                    consts.LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id), action_result
                 )
 
                 if phantom.is_fail(ret_val):
@@ -363,9 +367,9 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
 
         if not self.is_poll_now() and len(alarms) == int(params["count"]):
             self._state["last_time"] = (
-                datetime.strptime(alarms[-1]["dateInserted"], LOGRHYTHM_DATETIME_FORMAT)
+                datetime.strptime(alarms[-1]["dateInserted"], consts.LOGRHYTHM_DATETIME_FORMAT)
                 + timedelta(seconds=1)
-            ).strftime(LOGRHYTHM_DATETIME_FORMAT)
+            ).strftime(consts.LOGRHYTHM_DATETIME_FORMAT)
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -379,7 +383,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
 
         payload = {}
         method = "patch"
-        endpoint = LOGRHYTHM_ALARM_ENDPOINT.format(alarmid=alarm_id)
+        endpoint = consts.LOGRHYTHM_ALARM_ENDPOINT.format(alarmid=alarm_id)
 
         # rbp = Risk Based Priority (valid values: 0-100)
         ret_val, rbp = self._validate_integer(action_result, param.get("rbp", 0), "rbp")
@@ -401,7 +405,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         else:
             not_found = ["status", "comment", "rbp"]
             return action_result.set_status(
-                phantom.APP_ERROR, LOGRHYTHM_PARAMS_NOTFOUND.format(params=not_found)
+                phantom.APP_ERROR, consts.LOGRHYTHM_PARAMS_NOTFOUND.format(params=not_found)
             )
 
         # make rest call
@@ -426,13 +430,15 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
 
         # make rest call
         ret_val, response = self._make_rest_call(
-            LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id), action_result, params=None
+            consts.LOGRHYTHM_ALARMEVENTS_ENDPOINT.format(alarmid=alarm_id),
+            action_result,
+            params=None,
         )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self.save_progress(LOGRHYTHM_OK)
+        self.save_progress(consts.LOGRHYTHM_OK)
         alarms_event_details = response.get("alarmsEventDetails", [])
         # Add the response into the data section
         for event in alarms_event_details:
@@ -454,13 +460,15 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
 
         # make rest call
         ret_val, response = self._make_rest_call(
-            LOGRHYTHM_ALARMSUMMARY_ENDPOINT.format(alarmid=alarm_id), action_result, params=None
+            consts.LOGRHYTHM_ALARMSUMMARY_ENDPOINT.format(alarmid=alarm_id),
+            action_result,
+            params=None,
         )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self.save_progress(LOGRHYTHM_OK)
+        self.save_progress(consts.LOGRHYTHM_OK)
         # Add the response into the data section
         action_result.add_data(response.get("alarmSummaryDetails"))
 
@@ -505,7 +513,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, LOGRHYTHM_STATE_FILE_CORRUPT_ERR)
+            return self.set_status(phantom.APP_ERROR, consts.LOGRHYTHM_STATE_FILE_CORRUPT_ERR)
 
         # get the asset config
         config = self.get_config()
