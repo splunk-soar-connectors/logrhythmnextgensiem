@@ -4,7 +4,7 @@ Publisher: Splunk Community <br>
 Connector Version: 1.0.5 <br>
 Product Vendor: LogRhythm <br>
 Product Name: LogRhythm NextGen SIEM <br>
-Minimum Product Version: 5.0.0
+Minimum Product Version: 7.0.0
 
 This app supports ingestion and several investigative actions on LogRhythm NextGen SIEM
 
