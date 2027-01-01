@@ -64,7 +64,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
                     error_msg = e.args[1]
                 elif len(e.args) == 1:
                     error_msg = e.args[0]
-        except:
+        except BaseException:
             pass
 
         if not error_code:
@@ -91,7 +91,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
                     ), None
 
                 parameter = int(parameter)
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR, consts.VALID_INT_MSG.format(param=key)
                 ), None
@@ -128,7 +128,7 @@ class LogrhythmNextgenSiemConnector(BaseConnector):
             split_lines = error_text.split("\n")
             split_lines = [x.strip() for x in split_lines if x.strip()]
             error_text = "\n".join(split_lines)
-        except:
+        except BaseException:
             error_text = "Cannot parse error details"
 
         message = f"Status Code: {status_code}. Data from server: {error_text}"
