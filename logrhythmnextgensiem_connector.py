@@ -1,4 +1,4 @@
-# File: logrhythmnextgensiem_connector.py
+# This source file is logrhythmnextgensiem_connector.py.
 #
 # Copyright (c) 2021-2026 Splunk Inc.
 #
